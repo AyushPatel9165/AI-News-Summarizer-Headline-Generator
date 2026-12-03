@@ -1,0 +1,10 @@
+torch
+transformers
+datasets
+pandas
+scikit-learn
+rouge-score
+sentencepiece
+accelerate
+google-genai
+python-dotenv
