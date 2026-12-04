@@ -1,10 +1,4 @@
-"""
-train_summarizer.py
--------------------
-Fine-tunes a pretrained Hugging Face seq2seq model (`facebook/bart-base` if GPU
-is available, otherwise `t5-small`) on the preprocessed `article -> highlights`
-dataset and saves the fine-tuned model to `models/summarizer/`.
-"""
+"""Fine-tunes BART/T5 on the preprocessed dataset and saves to models/summarizer/."""
 
 import os
 from pathlib import Path

@@ -1,9 +1,4 @@
-"""
-evaluate.py
------------
-Evaluates the fine-tuned summarizer (`models/summarizer/`) on the test split
-from `processed_data/` and computes ROUGE-1, ROUGE-2, and ROUGE-L.
-"""
+"""Evaluates the fine-tuned summarizer on the test split using ROUGE-1/2/L."""
 
 import os
 from pathlib import Path

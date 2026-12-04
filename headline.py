@@ -1,13 +1,6 @@
-"""
-headline.py
------------
-Generates a short one-line news headline using the Google Gemini API
-(`google-genai`), reading `GEMINI_API_KEY` and `GEMINI_MODEL` from `.env`
-in the project root via `python-dotenv`.
-"""
+"""Generates a short one-line news headline using the Gemini API."""
 
 import os
-from pathlib import Path
 import random
 import time
 
@@ -15,17 +8,14 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from config import DEFAULT_GEMINI_MODEL, ENV_PATH, get_logger
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-ENV_PATH = PROJECT_ROOT / ".env"
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+logger = get_logger(__name__)
 
 
 def _get_client_and_model():
-    """
-    Load GEMINI_API_KEY and GEMINI_MODEL from .env in the project root.
-    Never hardcodes or prints the API key.
-    """
+    """Load GEMINI_API_KEY and GEMINI_MODEL from .env without printing or hardcoding."""
     load_dotenv(dotenv_path=ENV_PATH, override=True)
 
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -34,10 +24,7 @@ def _get_client_and_model():
             f"GEMINI_API_KEY is missing. Create {ENV_PATH} and set GEMINI_API_KEY."
         )
 
-    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
-    if not model_name:
-        model_name = DEFAULT_GEMINI_MODEL
-
+    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
     return genai.Client(api_key=api_key), model_name
 
 
@@ -72,23 +59,35 @@ def _is_model_not_found_error(exc: Exception) -> bool:
     return "not found" in msg or "404" in msg or "is not supported" in msg
 
 
-def generate_headline(text: str, max_retries: int = 5) -> str:
+def generate_headline(
+    article_text: str,
+    summary_text: str = "",
+    max_retries: int = 5,
+) -> str:
     """
-    Generate a short, neutral one-line headline (max 12 words) from an
-    article or summary using the Gemini API.
+    Generate a short, neutral one-line headline (max 12 words) using the
+    original news article and its BART summary via the Gemini API.
     """
-    if not isinstance(text, str) or not text.strip():
-        raise ValueError("Input text for headline generation cannot be empty.")
+    if not isinstance(article_text, str) or not article_text.strip():
+        raise ValueError("Input article text for headline generation cannot be empty.")
 
     client, model_name = _get_client_and_model()
 
+    summary_block = (
+        f"Summary:\n{summary_text.strip()}\n\n"
+        if isinstance(summary_text, str) and summary_text.strip()
+        else ""
+    )
+
     prompt = (
-        "Generate ONE short news headline (maximum 12 words) for the text below.\n"
+        "Generate ONE short news headline (maximum 12 words) based on the news article "
+        "and summary below.\n"
         "Rules:\n"
-        "- Use only facts present in the text.\n"
+        "- Use only facts present in the article and summary.\n"
         "- Keep the headline neutral, accurate, and non-clickbait.\n"
         "- Return ONLY the headline text on a single line, with no quotes or extra text.\n\n"
-        f"Text:\n{text.strip()[:8000]}"
+        f"{summary_block}"
+        f"Article:\n{article_text.strip()[:6000]}"
     )
 
     last_error = None
@@ -103,7 +102,6 @@ def generate_headline(text: str, max_retries: int = 5) -> str:
             if not raw:
                 raise ValueError("Gemini returned an empty headline.")
 
-            # Clean to a single line, enforce max 12 words, strip trailing period
             first_line = raw.splitlines()[0].strip().strip('"\'')
             words = first_line.split()[:12]
             return " ".join(words).rstrip(".,;:- ").strip()
@@ -113,6 +111,7 @@ def generate_headline(text: str, max_retries: int = 5) -> str:
             if _is_retryable_error(exc):
                 if attempt < max_retries - 1:
                     delay = (2 ** (attempt + 1)) + random.uniform(0.0, 1.0)
+                    logger.warning("Gemini transient error (attempt %d/%d), retrying in %.1fs", attempt + 1, max_retries, delay)
                     time.sleep(delay)
                     continue
                 raise RuntimeError(
@@ -134,6 +133,6 @@ if __name__ == "__main__":
 
     sample = " ".join(sys.argv[1:]).strip()
     if not sample:
-        print('Usage: python headline.py "<article or summary text>"')
+        print('Usage: python headline.py "<article text>"')
     else:
         print("Headline:", generate_headline(sample))

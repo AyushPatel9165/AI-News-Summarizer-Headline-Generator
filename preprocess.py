@@ -1,14 +1,4 @@
-"""
-preprocess.py
--------------
-1. Finds a .csv dataset in the project folder (or loads `cnn_dailymail_full`
-   from disk if no .csv is present — never downloads anything).
-2. Checks shape, nulls, and duplicates, and drops only null/duplicate rows.
-3. Cleans article text (removes "(CNN) --", "E-mail to a friend",
-   "Watch ... »", and extra spaces/newlines).
-4. Splits into train / validation / test (80% / 10% / 10%).
-5. Tokenizes with the model's tokenizer and saves to `processed_data/`.
-"""
+"""Dataset loading, text cleaning, 80/10/10 split, and tokenization."""
 
 import os
 import re

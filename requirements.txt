@@ -4,7 +4,9 @@ datasets
 pandas
 scikit-learn
 rouge-score
+nltk
 sentencepiece
 accelerate
 google-genai
 python-dotenv
+streamlit

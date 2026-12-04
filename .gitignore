@@ -1,7 +1,28 @@
+# Secrets and environment config
 .env
+.streamlit/secrets.toml
+
+# Virtual environments & Python cache
 venv/
+.venv/
 __pycache__/
 *.py[cod]
+*.pyc
+
+# Models, checkpoints, and large weights
 models/
-processed_data/
+checkpoints/
+*.safetensors
+*.bin
+*.pt
+
+# Raw and processed datasets
 cnn_dailymail_full/
+processed_data/
+*.csv
+*.parquet
+*.arrow
+
+# Logs
+logs/
+*.log
